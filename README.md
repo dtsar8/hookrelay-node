@@ -31,7 +31,7 @@ DATABASE_URL=postgres://rusthook:rusthook@127.0.0.1:55432/hookrelay_node_test \
 
 ## Known limitations
 
-- Docker image was not built in the development sandbox (compose config validated); the first `docker compose up --build` is the control point. See `../README.md`.
+- Docker image built and smoke-tested via `docker compose up --build` (delivery verified). See `../README.md`.
 - Rate limiter and metrics counters are in-memory (exactly one process per database).
 - Endpoint secrets are stored in plaintext (required for signing); protect the database accordingly.
 - SSRF checks have a residual DNS-rebinding TOCTOU risk; without `API_KEY` the API is open.
