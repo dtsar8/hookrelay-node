@@ -10,6 +10,7 @@ import { createApp } from './app.js';
 import { DEFAULT_RETRY_DELAYS } from './domain.js';
 import { Metrics } from './metrics.js';
 import { Store, applyMigrations } from './store.js';
+import { RateLimiter, startWorkers } from './worker.js';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 
@@ -67,11 +68,12 @@ async function main() {
   await applyMigrations(pool, path.join(HERE, '..', 'migrations'));
   console.log('database migrated');
 
-  const state = { store: new Store(pool), cfg, metrics: new Metrics() };
+  const state = { store: new Store(pool), cfg, metrics: new Metrics(), limiter: new RateLimiter() };
+  startWorkers(state, cfg.workers);
   const [host, port] = cfg.bindAddr.split(':');
   const server = http.createServer(createApp(state));
   server.listen(Number(port) || 8080, host || '0.0.0.0', () => {
-    console.log(`hookrelay-node listening on ${cfg.bindAddr} (workers=${cfg.workers}, worker wiring next stage)`);
+    console.log(`hookrelay-node listening on ${cfg.bindAddr} (workers=${cfg.workers})`);
   });
 }
 
