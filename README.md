@@ -28,6 +28,16 @@ DATABASE_URL=postgres://rusthook:rusthook@127.0.0.1:55432/hookrelay_node_test \
   npm test                                                       # + integration (real Postgres)
 ```
 
+
+## Known limitations
+
+- Docker image was not built in the development sandbox (compose config validated); the first `docker compose up --build` is the control point. See `../README.md`.
+- Rate limiter and metrics counters are in-memory (exactly one process per database).
+- Endpoint secrets are stored in plaintext (required for signing); protect the database accordingly.
+- SSRF checks have a residual DNS-rebinding TOCTOU risk; without `API_KEY` the API is open.
+- Multi-tenancy and gRPC are planned v2.
+- Integration test is skipped when `DATABASE_URL` is unset; create the test database first (e.g. run Postgres via the Rust repo's `scripts/test.sh` pattern or `createdb` against a local Postgres on 55432).
+
 ## Layout (SDLC stages = git history)
 
 | File | Stage | Role |
