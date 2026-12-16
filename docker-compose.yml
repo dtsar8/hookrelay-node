@@ -1,0 +1,35 @@
+name: hookrelay-node
+
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: rusthook
+      POSTGRES_PASSWORD: rusthook
+      POSTGRES_DB: rusthook
+    ports:
+      - "127.0.0.1:${DB_PORT:-5437}:5432"
+    volumes:
+      - rusthook-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U rusthook"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
+  app:
+    build: .
+    environment:
+      DATABASE_URL: postgres://rusthook:rusthook@db:5432/rusthook
+      BIND_ADDR: 0.0.0.0:8080
+      API_KEY: ${API_KEY:-}
+      ALLOW_PRIVATE_ENDPOINTS: ${ALLOW_PRIVATE_ENDPOINTS:-false}
+    ports:
+      - "${APP_PORT:-8083}:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  rusthook-db:

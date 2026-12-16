@@ -1,11 +1,41 @@
 # hookrelay — Node.js implementation
 
-Self-hosted webhook delivery service (see `../README.md` for the multilingual overview).
+Self-hosted webhook delivery service: Node.js + Postgres. Retries with
+exponential backoff, DLQ with replay, HMAC-SHA256 signatures, SSE status
+stream, Prometheus metrics. Same contract and schema as the
+[Rust reference implementation](../rust/README.md); see
+[`../README.md`](../README.md) for the multilingual overview and the
+theoretical comparison of implementations.
 
-**Status: skeleton.** This repository grows by SDLC stages:
+Async/await throughout: `node:http` server, `fetch` for deliveries
+(manual redirect policy), `pg` pool for Postgres. Worker loops are
+stoppable (`startWorkers(...).stop()`), which the integration test uses.
 
-1. Skeleton (this commit) — HTTP stub with `/health`.
-2. Domain — retry policy, HMAC, SSRF validation (`node --test` unit tests).
-3. Store + API — Postgres queries (`pg`), REST endpoints (no worker yet).
-4. Worker — delivery loops; the service becomes end-to-end runnable.
-5. Tests + deploy — integration test against real Postgres, Dockerfile/compose.
+## Run
+
+```bash
+npm install
+docker compose up --build          # app on :8083, Postgres on 127.0.0.1:5437
+# or locally (Node >= 20):
+DATABASE_URL=postgres://rusthook:rusthook@localhost:5437/rusthook npm start
+```
+
+## Test
+
+```bash
+npm test                                                         # unit (node --test)
+DATABASE_URL=postgres://rusthook:rusthook@127.0.0.1:55432/hookrelay_node_test \
+  npm test                                                       # + integration (real Postgres)
+```
+
+## Layout (SDLC stages = git history)
+
+| File | Stage | Role |
+|---|---|---|
+| `src/domain.js` | Design | state machine, retry policy, HMAC, SSRF (pure, unit-tested) |
+| `src/store.js` | Implementation | all SQL (pg): fan-out TX, claim, attempt journal, DLQ TX |
+| `src/app.js` | Implementation | routing/handlers, auth, SSE polling stream |
+| `src/worker.js` | Implementation | async delivery loops, redirect guard, rate limiter |
+| `src/metrics.js` | Implementation | hand-rolled Prometheus exposition |
+| `src/main.js` | Wiring | config, migrations, HTTP server + workers |
+| `test/` | Verification | unit + end-to-end (signature, idempotency, DLQ cycle) |
