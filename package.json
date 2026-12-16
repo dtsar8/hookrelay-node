@@ -1,0 +1,17 @@
+{
+  "name": "hookrelay-node",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Self-hosted webhook delivery service (Node.js implementation)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "start": "node src/main.js",
+    "test": "node --test test/"
+  },
+  "dependencies": {
+    "pg": "^8.13.0"
+  }
+}
